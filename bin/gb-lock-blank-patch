@@ -1,14 +1,30 @@
 #!/bin/bash
-# Point Omarchy's lock-screen blank at gb-lock-blank instead of DPMS off, and
-# restore the backlight on every wake. Idempotent; rerun by a pacman hook after
-# each omarchy package update. Restart the shell to load the change.
+# Make Omarchy's lock-screen blank skip DPMS off: cover the lock screen with
+# black and drop the backlight to its minimum (gb-lock-blank), restoring both on
+# wake. The NVIDIA backlight cannot switch off (0 = dimmest, bl_power ignored),
+# hence the black cover. Idempotent; rerun by a pacman hook after each omarchy
+# package update. Restart the shell to load the change.
 set -eu
 qml=/usr/share/omarchy/shell/plugins/lock/Service.qml
 wake=/usr/bin/omarchy-system-wake
-grep -q 'omarchy-brightness-keyboard off; omarchy-brightness-display off"' "$qml" &&
-  sed -i 's|omarchy-brightness-keyboard off; omarchy-brightness-display off"|omarchy-brightness-keyboard off; /usr/local/bin/gb-lock-blank off"|' "$qml"
-grep -q gb-lock-blank "$qml" || { echo "gb-lock-blank-patch: blank command not found in $qml" >&2; exit 1; }
+fail() { echo "gb-lock-blank-patch: $*" >&2; exit 1; }
+
+if ! grep -q gbBlanked "$qml"; then
+  for a in '^  property bool lockRequested: false$' '^  function runBlank() {$' '^  function runWake() {$' '^        id: lockView$'; do
+    [[ $(grep -c -- "$a" "$qml") == 1 ]] || fail "anchor not found once in $qml: $a"
+  done
+  sed -i \
+    -e 's|^  property bool lockRequested: false$|&\n  property bool gbBlanked: false|' \
+    -e 's|^  function runBlank() {$|&\n    root.gbBlanked = true|' \
+    -e 's|^  function runWake() {$|&\n    root.gbBlanked = false|' \
+    -e 's|^        id: lockView$|&\n        Rectangle { anchors.fill: parent; z: 1000; color: "black"; visible: root.gbBlanked }|' \
+    "$qml"
+fi
+sed -i 's|omarchy-brightness-keyboard off; omarchy-brightness-display off"|omarchy-brightness-keyboard off; /usr/local/bin/gb-lock-blank off"|' "$qml"
+grep -q 'gb-lock-blank off' "$qml" || fail "blank command not found in $qml"
+[[ $(grep -c gbBlanked "$qml") == 4 ]] || fail "unexpected result in $qml"
+
 grep -q gb-lock-blank "$wake" ||
   sed -i 's|^omarchy-brightness-display on$|/usr/local/bin/gb-lock-blank on\nomarchy-brightness-display on|' "$wake"
-grep -q gb-lock-blank "$wake" || { echo "gb-lock-blank-patch: wake line not found in $wake" >&2; exit 1; }
+grep -q gb-lock-blank "$wake" || fail "wake line not found in $wake"
 echo "gb-lock-blank-patch: applied (restart the shell: omarchy restart shell)"
