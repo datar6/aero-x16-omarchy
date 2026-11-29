@@ -118,7 +118,7 @@ Pointer acceleration is off in `~/.config/hypr/input.lua` (`accel_profile = "fla
 | Microphone silent | `wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0` or the mic mute key |
 | Black video in Chrome | check `~/.local/bin/display-gpu-env`, log out and back in |
 | Hyprland config errors | `hyprctl reload && hyprctl configerrors` |
-| Whole system frozen (lock screen stuck, nothing responds) | hold `Alt + PrtSc`, press `R E I S U B` one by one (safe reboot instead of the power button) |
+| Whole system frozen (lock screen stuck, nothing responds) | hold `Alt + GiMATE`, press `R E I S U B` one by one (safe reboot instead of the power button) |
 
 Lock-screen freeze: after the lock screen turns the display off (DPMS), waking it sometimes makes `nvidia-modeset` livelock in `nvDIFRPrefetchSurfaces` and Hyprland blocks forever (`journalctl -b -1 -k | grep -E 'blocked for more|nvDIFR'`). It is a known NVIDIA open driver bug on 580–620 ([NVIDIA/open-gpu-kernel-modules#1289](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1289)) and does not need system suspend. Workaround: instead of DPMS off, `gb-lock-blank` drops the backlight to its minimum (the NVIDIA backlight cannot switch off: 0 is the dimmest level, `bl_power` is ignored), so waking needs no modeset. `gb-lock-blank-patch` points the Omarchy lock screen at it and is rerun by a pacman hook after every `omarchy` update (then `omarchy restart shell`).
 
@@ -134,6 +134,7 @@ Lock-screen freeze: after the lock screen turns the display off (DPMS), waking i
 | `bin/gb-lock-blank`, `bin/gb-lock-blank-patch` | `/usr/local/bin/` | Lock-screen blank via backlight instead of DPMS (NVIDIA DIFR hang workaround) |
 | `pacman/gb-lock-blank.hook` | `/etc/pacman.d/hooks/` | Re-applies `gb-lock-blank-patch` after `omarchy` updates |
 | `sysctl/99-sysrq.conf` | `/etc/sysctl.d/` | Full SysRq for `R E I S U B` |
+| `udev/70-gimate-sysrq.hwdb` | `/etc/udev/hwdb.d/` | GiMATE key becomes SysRq (the keyboard has no Print key); then `sudo systemd-hwdb update && sudo udevadm trigger` |
 | `bin/display-gpu-env` | `~/.local/bin/` | Detects which GPU drives the panel and prints env vars |
 | `uwsm/env` | `~/.config/uwsm/env` | Loads `display-gpu-env`, pins Zed to the AMD GPU |
 | `hypr/hyprland-gpu-env.lua` | end of `~/.config/hypr/hyprland.lua` | Same for Hyprland |
@@ -157,6 +158,7 @@ sudo install -m644 systemd/acpi_call.conf /etc/modules-load.d/
 sudo install -m755 bin/gb-lock-blank bin/gb-lock-blank-patch /usr/local/bin/
 sudo install -Dm644 pacman/gb-lock-blank.hook /etc/pacman.d/hooks/gb-lock-blank.hook
 sudo install -m644 sysctl/99-sysrq.conf /etc/sysctl.d/
+sudo install -Dm644 udev/70-gimate-sysrq.hwdb /etc/udev/hwdb.d/ && sudo systemd-hwdb update && sudo udevadm trigger
 sudo gb-lock-blank-patch
 sudo systemctl daemon-reload
 sudo systemctl enable --now gb-power-sync nvidia-powerd
@@ -185,6 +187,7 @@ sudo systemctl disable --now gb-power-sync
 sudo rm /usr/local/bin/gb-power-sync /usr/local/bin/gb-charge-limit \
   /usr/local/bin/gb-lock-blank /usr/local/bin/gb-lock-blank-patch \
   /etc/pacman.d/hooks/gb-lock-blank.hook /etc/sysctl.d/99-sysrq.conf \
+  /etc/udev/hwdb.d/70-gimate-sysrq.hwdb \
   /etc/systemd/system/gb-power-sync.service /etc/modules-load.d/acpi_call.conf \
   /etc/gb-charge-limit /etc/polkit-1/rules.d/50-gb-charge-limit.rules
 sudo pacman -S omarchy   # restores the stock lock screen

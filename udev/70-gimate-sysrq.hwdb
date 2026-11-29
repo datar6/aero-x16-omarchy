@@ -1,0 +1,5 @@
+# GIGABYTE AERO X16 keyboard has no Print/SysRq key. Turn the GiMATE key
+# (HID usage 0x70067, normally KEY_KPEQUAL) into SysRq, so Alt + GiMATE + R E I S U B
+# does a safe reboot when the desktop freezes.
+evdev:input:b0003v0414p8203*
+ KEYBOARD_KEY_70067=sysrq
