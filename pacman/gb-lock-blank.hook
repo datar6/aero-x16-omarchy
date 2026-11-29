@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = omarchy
+
+[Action]
+Description = Re-applying lock-screen blank without DPMS (NVIDIA DIFR hang workaround)...
+When = PostTransaction
+Exec = /usr/local/bin/gb-lock-blank-patch

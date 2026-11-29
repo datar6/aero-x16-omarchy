@@ -1,0 +1,14 @@
+#!/bin/bash
+# Point Omarchy's lock-screen blank at gb-lock-blank instead of DPMS off, and
+# restore the backlight on every wake. Idempotent; rerun by a pacman hook after
+# each omarchy package update. Restart the shell to load the change.
+set -eu
+qml=/usr/share/omarchy/shell/plugins/lock/Service.qml
+wake=/usr/bin/omarchy-system-wake
+grep -q 'omarchy-brightness-keyboard off; omarchy-brightness-display off"' "$qml" &&
+  sed -i 's|omarchy-brightness-keyboard off; omarchy-brightness-display off"|omarchy-brightness-keyboard off; /usr/local/bin/gb-lock-blank off"|' "$qml"
+grep -q gb-lock-blank "$qml" || { echo "gb-lock-blank-patch: blank command not found in $qml" >&2; exit 1; }
+grep -q gb-lock-blank "$wake" ||
+  sed -i 's|^omarchy-brightness-display on$|/usr/local/bin/gb-lock-blank on\nomarchy-brightness-display on|' "$wake"
+grep -q gb-lock-blank "$wake" || { echo "gb-lock-blank-patch: wake line not found in $wake" >&2; exit 1; }
+echo "gb-lock-blank-patch: applied (restart the shell: omarchy restart shell)"

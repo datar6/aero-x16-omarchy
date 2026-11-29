@@ -1,0 +1,23 @@
+#!/bin/bash
+# gb-lock-blank off|on: black out the panel on the lock screen with the backlight
+# instead of DPMS. Waking from DPMS off makes nvidia-modeset livelock in
+# nvDIFRPrefetchSurfaces and freezes Hyprland for good
+# (NVIDIA/open-gpu-kernel-modules#1289). Backlight 0 needs no modeset to wake.
+state=${XDG_RUNTIME_DIR:-/run/user/$UID}/gb-lock-blank
+case ${1:-} in
+  off)
+    [[ -e $state ]] && exit 0   # already blanked; keep the saved levels
+    : > "$state"
+    for d in /sys/class/backlight/*; do
+      [[ -e $d ]] || continue
+      echo "${d##*/} $(<"$d/brightness")" >> "$state"
+      brightnessctl -q -d "${d##*/}" set 0
+    done ;;
+  on)
+    [[ -e $state ]] || exit 0
+    while read -r dev level; do
+      brightnessctl -q -d "$dev" set "$level"
+    done < "$state"
+    rm -f "$state" ;;
+  *) echo "usage: gb-lock-blank off|on" >&2; exit 1 ;;
+esac
