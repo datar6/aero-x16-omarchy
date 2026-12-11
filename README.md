@@ -69,6 +69,14 @@ Do not force multi frame generation (`ngx_dlss_fg_override=on,ngx_dlssg_multi_fr
 
 Check the DLSS version actually loaded: `strings -el ~/.local/share/Steam/steamapps/compatdata/<appid>/pfx/drive_c/ProgramData/NVIDIA/NGX/models/dlss/versions/*/files/*.bin | grep -A1 -x FileVersion`
 
+God of War (2018): no frame generation in this game; DLSS 2.3.4 is bundled and the driver override does not upgrade it. Copy a newer `nvngx_dlss.dll` (310.x, e.g. from Hogwarts Legacy) into `common/GodOfWar/` (keep the original as `nvngx_dlss.dll.2.3.4.bak`; Steam "verify files" restores it), then:
+
+```
+DXVK_NVAPI_DRS_SETTINGS=ngx_dlss_sr_override=on,ngx_dlss_sr_override_render_preset_selection=render_preset_latest prime-run gamemoderun mangohud %command%
+```
+
+In-game: AMD FSR 2.0 Off, DLSS Quality (1708×1068 → 2560×1600, preset K), DLSS Sharpness 0, Advanced → Reflex On. Graphics: Textures/Models/Anisotropic Ultra, Shadows/Reflections/Atmospherics/AO High (~5.8 GB VRAM). To check the DLSS version and preset on screen, add `DXVK_NVAPI_SET_NGX_DEBUG_OPTIONS=DLSSIndicator=1024` in front.
+
 Stray: under Proton Experimental it lags and then freezes for 120 s at the same spot (`GameThread timed out waiting for RenderThread`; no Xid in `journalctl -k`). Fix: Properties → Compatibility → **Proton 9.0-4**, with the standard launch options (`prime-run gamemoderun mangohud %command%`). Runs smoothly on max settings.
 
 The Room 4: Old Sins (Unity 2019, D3D11). Through DXVK it hangs the RTX 5070 (`Xid 109 CTX SWITCH TIMEOUT`, `Xid 31 MMU Fault` in `journalctl -k`): the image freezes on the Fireproof logo while the music plays. Use WineD3D (OpenGL) instead:
